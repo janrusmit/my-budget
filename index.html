@@ -26,6 +26,23 @@ form .row{display:grid;grid-template-columns:1fr 1fr;gap:10px}
 .txrow{display:flex;justify-content:space-between;gap:10px;padding:12px 0;border-bottom:1px solid var(--line)}.txrow:last-child{border:0}.txrow strong{font-size:14px}.txrow small{display:block;color:var(--muted);margin-top:4px}.txamt{text-align:right;white-space:nowrap;font-weight:750}.empty{text-align:center;color:var(--muted);padding:25px 8px;font-size:13px}
 .notice{background:#fff8e8;border:1px solid #f3dfad;color:#754c08;padding:12px;border-radius:12px;font-size:12px;line-height:1.45;margin:12px 0}
 footer{font-size:11px;color:var(--muted);text-align:center;padding:16px}
+/* ===== Winkelstrokie-funksie (nuut) ===== */
+.rc-btns{display:grid;grid-template-columns:1fr 1fr;gap:10px}
+.rc-btn{display:block;text-align:center;border-radius:13px;padding:13px 15px;font-size:14px;font-weight:700;cursor:pointer;-webkit-user-select:none;user-select:none}
+.rc-btn.busy{opacity:.5;pointer-events:none}
+.rc-item{border:1px solid var(--line);border-radius:14px;padding:11px;margin-bottom:10px;background:#fbfcfe}
+.rc-item.off{opacity:.5}
+.rc-item.bad{border-color:var(--red);background:#fff7f6}
+.rc-top{display:flex;gap:8px;align-items:center}
+.rc-top input:not(.rc-chk){flex:1;min-width:0}
+.rc-chk{width:24px;height:24px;padding:0;flex:none;accent-color:var(--navy)}
+.rc-x{padding:8px 12px;font-size:16px;flex:none}
+.rc-row{display:grid;grid-template-columns:112px 1fr;gap:8px;margin-top:8px}
+.rc-row select.need{border-color:var(--amber)}
+.rc-hint{font-size:11px;color:var(--muted);margin-top:6px;min-height:14px}
+.rc-hint.need{color:var(--amber);font-weight:700}
+.rc-prev{max-width:100%;max-height:200px;border-radius:12px;display:block;margin:0 auto 12px;border:1px solid var(--line)}
+.rc-ign summary{cursor:pointer;font-size:13px;font-weight:700;color:var(--navy)}
 </style>
 </head>
 <body>
@@ -57,6 +74,33 @@ footer{font-size:11px;color:var(--muted);text-align:center;padding:16px}
     <label for="amount">Bedrag (R)</label><input id="amount" type="number" min="0.01" step="0.01" inputmode="decimal" placeholder="0.00" required>
     <button class="primary full" style="margin-top:18px" type="submit">Stoor uitgawe</button>
    </form>
+  </div>
+ </section>
+ <section id="receipt" class="view">
+  <div class="section-head"><h2>Winkelstrokie</h2><span class="muted">Foto → uitgawes</span></div>
+  <div class="card">
+   <p class="muted" style="margin:0 0 12px;line-height:1.45">Neem ’n foto van jou strokie of kies een uit jou foto’s. Die teks word op hierdie toestel gelees en jou foto word nêrens heen gestuur nie. Niks word gestoor voordat jy die lys nagegaan en bevestig het nie.</p>
+   <div class="rc-btns">
+    <label class="rc-btn primary" id="rcCamLbl">📷 Neem foto<input id="rcCamera" type="file" accept="image/*" capture="environment" style="display:none"></label>
+    <label class="rc-btn secondary" id="rcFileLbl">🖼 Kies foto<input id="rcFile" type="file" accept="image/*" style="display:none"></label>
+   </div>
+   <div id="rcProgress" style="display:none;margin-top:14px"><div class="muted" id="rcStatus" style="margin-bottom:6px"></div><div class="mini"><span id="rcBar" style="width:0%"></span></div></div>
+   <div class="muted" id="rcMemInfo" style="margin-top:12px"></div>
+  </div>
+  <div class="notice">Die eerste keer moet die gratis OCR-program (ongeveer 10–15 MB) afgelaai word, dus kan dit ’n rukkie duur en jy het internet nodig. Daarna is dit gewoonlik baie vinniger. Hou die strokie plat, goed belig en skerp in die foto.</div>
+  <div id="rcReview" style="display:none">
+   <div class="section-head"><h2>Gaan die lys na</h2><span class="muted" id="rcCount"></span></div>
+   <div class="card">
+    <img id="rcPrev" class="rc-prev" alt="Strokie" style="display:none">
+    <div id="rcMsg"></div>
+    <label for="rcDate">Datum van die uitgawes</label><input id="rcDate" type="date" required>
+    <div id="rcList" style="margin-top:14px"></div>
+    <button type="button" class="secondary full" id="rcAdd">＋ Voeg produk by</button>
+    <div class="notice" id="rcSummary"></div>
+    <button type="button" class="primary full" id="rcConfirm">Bevestig en stoor uitgawes</button>
+    <button type="button" class="secondary full" id="rcCancel" style="margin-top:9px">Gooi weg / begin oor</button>
+   </div>
+   <div class="card rc-ign" id="rcIgnored" style="display:none"></div>
   </div>
  </section>
  <section id="shopping" class="view">
@@ -109,6 +153,7 @@ footer{font-size:11px;color:var(--muted);text-align:center;padding:16px}
 <nav>
  <button class="active" data-view="home" onclick="showView('home')"><b>⌂</b>Oorsig</button>
  <button data-view="add" onclick="showView('add')"><b>＋</b>Voeg by</button>
+ <button data-view="receipt" onclick="showView('receipt')"><b>🧾</b>Strokie</button>
  <button data-view="shopping" onclick="showView('shopping')"><b>🛒</b>Inkopies</button>
  <button data-view="reports" onclick="showView('reports')"><b>▤</b>State</button>
  <button data-view="savings" onclick="showView('savings')"><b>◎</b>Spaar</button>
@@ -190,6 +235,331 @@ function deleteGoal(id){state.savingsGoals=state.savingsGoals.filter(x=>x.id!==i
 document.getElementById("savingDate").value=todayISO();
 document.getElementById("savingsForm").addEventListener("submit",e=>{e.preventDefault();const amount=Number(savingAmount.value);if(!(amount>0))return;state.savings.push({id:String(Date.now())+Math.random().toString(16).slice(2),date:savingDate.value,description:savingDesc.value.trim(),amount});save();e.target.reset();savingDate.value=todayISO();savingDesc.value="Orrel speel by die kerk";renderSavings();alert("Spaargeld is bygevoeg.")});
 document.getElementById("goalForm").addEventListener("submit",e=>{e.preventDefault();const target=Number(goalAmount.value);if(!(target>0))return;state.savingsGoals.push({id:String(Date.now()),name:goalName.value.trim(),target});save();e.target.reset();renderSavings()});
+
+/* ===== Winkelstrokie-funksie (nuut bygevoeg) ===== */
+(function(){
+ const MEM_KEY="myBudgetApp_v1_receiptMemory";
+ const TESS_URL="https://cdn.jsdelivr.net/npm/tesseract.js@5.1.1/dist/tesseract.min.js";
+ const ALT_LANG="https://cdn.jsdelivr.net/npm/@tesseract.js-data/eng/4.0.0_best_int";
+ const $=id=>document.getElementById(id);
+ let mem=loadMem(),rc=null,uid=0,worker=null,tessLoading=null,busy=false;
+
+ /* ---------- Onthou-databasis (localStorage, aparte sleutel) ---------- */
+ function loadMem(){try{const x=JSON.parse(localStorage.getItem(MEM_KEY));if(x&&x.items&&typeof x.items==="object")return x}catch(e){}return {v:1,items:{}}}
+ function saveMem(){try{localStorage.setItem(MEM_KEY,JSON.stringify(mem))}catch(e){}}
+ function norm(s){
+  return String(s||"").toLowerCase().normalize("NFD").replace(/[\u0300-\u036f]/g,"")
+   .replace(/\b\d+(?:[.,]\d+)?\s*(?:kg|mg|gr|g|lt|ltr|l|ml|cl|pk|pack|ea|x|s)\b/g," ")
+   .replace(/[^a-z]+/g," ").replace(/\b[a-z]\b/g," ").replace(/\s+/g," ").trim();
+ }
+ function bg(s){const m=new Map();for(let i=0;i<s.length-1;i++){const g=s.substr(i,2);m.set(g,(m.get(g)||0)+1)}return m}
+ function dice(a,b){
+  if(a===b)return 1;if(a.length<3||b.length<3)return 0;
+  const A=bg(a),B=bg(b);let inter=0;A.forEach((n,g)=>{if(B.has(g))inter+=Math.min(n,B.get(g))});
+  return 2*inter/((a.length-1)+(b.length-1));
+ }
+ function validCat(n){return state.categories.some(c=>c.name===n)}
+ function suggest(desc){
+  const k=norm(desc);if(k.length<3)return null;
+  const e=mem.items[k];
+  if(e&&validCat(e.c))return {cat:e.c,type:"exact",from:e.d||k};
+  let best=null,bs=0;
+  for(const key in mem.items){
+   const m=mem.items[key];if(!validCat(m.c))continue;
+   const s=dice(k,key);
+   if(s>bs||(s===bs&&best&&(m.t||0)>(best.t||0))){bs=s;best=m}
+  }
+  if(best&&bs>=0.8)return {cat:best.c,type:"similar",from:best.d||""};
+  return null;
+ }
+ function remember(orig,fin,cat){
+  const now=Date.now(),seen={};
+  [orig,fin].forEach(d=>{
+   const k=norm(d);if(k.length<3||seen[k])return;seen[k]=1;
+   const old=mem.items[k];
+   mem.items[k]={c:cat,d:String(d).slice(0,70),n:(old?old.n:0)+1,t:now};
+  });
+  saveMem();
+ }
+ function updateMemInfo(){
+  const n=Object.keys(mem.items).length;
+  $("rcMemInfo").textContent=n?"Onthou-lys: "+n+" produkbeskrywing"+(n===1?"":"s")+" onthou.":"Nog niks onthou nie – die app leer jou kategorieë soos jy strokies bevestig.";
+ }
+
+ /* ---------- Teks → produklyne ---------- */
+ const PRICE_END=/(?:\bR\s*)?(-?\s*(?:\d{1,3}(?:,\d{3})+\.\d{2}|\d+[.,]\d{2}))(?:\s*[A-Za-z*#]{1,2})?\s*$/;
+ const SKIP=/\b(sub\s?-?total|subtotaal|total|totaal|vat|btw|tax|belasting|change|kleingeld|cash|kontant|card|kaart|visa|master\s?card|maestro|debit|credit|eft|pos|payment|betaling|tendered|paid|betaal|balance|saldo|due|amount|bedrag|rounding|afronding|saving|savings|saved|discount|afslag|korting|voucher|coupon|points|punte|loyalty|rewards?|smart\s?shopper|xtra|clubcard|invoice|faktuur|receipt|slip|cashier|kassier|till|terminal|auth|approval|ref|tel|phone|fax|reg|www|http|thank|dankie|welcome|welkom|items?|date|datum|time|tyd)\b/i;
+ function num(s){s=String(s).replace(/\s/g,"");if(/^-?\d{1,3}(,\d{3})+\.\d{2}$/.test(s))s=s.replace(/,/g,"");else s=s.replace(",",".");return Number(s)}
+ function hasWord(d){
+  d=String(d).replace(/\d+(?:[.,]\d+)?\s*\/?\s*(?:kg|g|gr|l|lt|ml|cl|ea|x|pk)\b/gi," ").replace(/\b(?:kg|ea|each|per)\b/gi," ");
+  return /[A-Za-z\u00C0-\u024F]{2,}/.test(d);
+ }
+ function cleanDesc(s){
+  s=String(s).replace(/[|_~=«»]+/g," ").replace(/\b\d{5,}\b/g," ")
+   .replace(/^\s*\d+(?:[.,]\d+)?\s*[x@*]\s*/i,"")
+   .replace(/(^|\s)(?:R|ZAR)\s*$/i," ")
+   .replace(/\s+[A-Za-z*#]\s*$/," ")
+   .replace(/\s+/g," ").replace(/^[\s.\-:,*#]+|[\s.\-:,*#]+$/g,"");
+  s=s.toLowerCase();
+  return s.charAt(0).toUpperCase()+s.slice(1);
+ }
+ function isDiscount(l){return /\d[.,]\d{2}\s*[-–]\s*$/.test(l)||/(^|\s)[-–]\s*R?\s*\d+[.,]\d{2}/.test(l)}
+ function parse(text){
+  const items=[],ignored=[];let pending=null,total=null;
+  String(text).split(/\r?\n/).forEach(raw=>{
+   const line=raw.replace(/[|_~]+/g," ").replace(/\s+/g," ").trim();
+   if(!line)return;
+   const m=line.match(PRICE_END),val=m?num(m[1]):null;
+   const neg=isDiscount(line)||(m&&m[1].trim().charAt(0)==="-");
+   if(SKIP.test(line)||neg){
+    if(m){
+     if(!neg&&val>0&&/\b(total|totaal|te betaal)\b/i.test(line)&&!/sub|vat|btw|tax|saving|saved|discount|change|kleingeld|items?/i.test(line))total=val;
+     ignored.push({text:line,desc:cleanDesc(line.slice(0,m.index)),amount:(!neg&&val>0)?val:null});
+    }
+    pending=null;return;
+   }
+   if(!m){const d=cleanDesc(line);pending=(hasWord(d)&&d.length>=3)?d:null;return}
+   let d=cleanDesc(line.slice(0,m.index));
+   if(!hasWord(d)){
+    if(pending)d=pending;
+    else{ignored.push({text:line,desc:"",amount:val>0?val:null});pending=null;return}
+   }
+   pending=null;
+   if(!(val>0)||val>100000)return;
+   items.push({desc:d.slice(0,70),amount:val});
+  });
+  return {items,ignored,total};
+ }
+ function findDate(text){
+  const t=new Date();
+  const ok=(y,m,d)=>{if(y<100)y+=2000;if(y<2000||y>t.getFullYear()+1||m<1||m>12||d<1||d>31)return null;const dt=new Date(y,m-1,d);if(dt.getMonth()!==m-1)return null;if(dt>new Date(t.getFullYear(),t.getMonth(),t.getDate()+1))return null;return y+"-"+String(m).padStart(2,"0")+"-"+String(d).padStart(2,"0")};
+  let m,r;
+  const a=/(?:^|\D)(20\d{2})[-\/.](\d{1,2})[-\/.](\d{1,2})(?!\d)/g;
+  while((m=a.exec(text))){r=ok(+m[1],+m[2],+m[3]);if(r)return r}
+  const b=/(?:^|\D)(\d{1,2})[-\/.](\d{1,2})[-\/.](\d{4}|\d{2})(?!\d)/g;
+  while((m=b.exec(text))){r=ok(+m[3],+m[2],+m[1]);if(r)return r}
+  return null;
+ }
+
+ /* ---------- OCR (Tesseract.js, gratis, in die blaaier) ---------- */
+ function setStatus(t,p){$("rcProgress").style.display="block";$("rcStatus").textContent=t;$("rcBar").style.width=(typeof p==="number"?Math.round(p*100):0)+"%"}
+ function logger(m){
+  const map={"loading tesseract core":"Laai OCR-program…","initializing tesseract":"Berei OCR voor…","initialized tesseract":"Berei OCR voor…","loading language traineddata":"Laai taaldata (net die eerste keer)…","loaded language traineddata":"Berei OCR voor…","initializing api":"Berei OCR voor…","initialized api":"Berei OCR voor…","recognizing text":"Lees strokie…"};
+  const rec=m.status==="recognizing text"&&typeof m.progress==="number";
+  setStatus((map[m.status]||"Besig…")+(rec?" "+Math.round(m.progress*100)+"%":""),m.progress);
+ }
+ function loadTess(){
+  if(window.Tesseract)return Promise.resolve();
+  if(tessLoading)return tessLoading;
+  tessLoading=new Promise((res,rej)=>{
+   const s=document.createElement("script");s.src=TESS_URL;s.async=true;
+   s.onload=()=>window.Tesseract?res():rej(new Error("Tesseract ontbreek"));
+   s.onerror=()=>rej(new Error("Kon nie laai nie"));
+   document.head.appendChild(s);
+  }).catch(e=>{tessLoading=null;throw e});
+  return tessLoading;
+ }
+ async function getWorker(){
+  if(worker)return worker;
+  setStatus("Laai OCR-program…",0);
+  await loadTess();
+  let w;
+  try{w=await Tesseract.createWorker("eng",1,{logger})}
+  catch(e){w=await Tesseract.createWorker("eng",1,{logger,langPath:ALT_LANG})}
+  try{await w.setParameters({tessedit_pageseg_mode:"6",preserve_interword_spaces:"1"})}catch(e){}
+  worker=w;return w;
+ }
+ function loadImage(file){
+  return new Promise((res,rej)=>{
+   const url=URL.createObjectURL(file),img=new Image();
+   img.onload=()=>res({img,url});
+   img.onerror=()=>{URL.revokeObjectURL(url);rej(new Error("Foto kon nie oopgemaak word nie"))};
+   img.src=url;
+  });
+ }
+ function prep(img){
+  const MAX=3000;let w=img.naturalWidth,h=img.naturalHeight;
+  const sc=Math.min(1,MAX/Math.max(w,h));w=Math.max(1,Math.round(w*sc));h=Math.max(1,Math.round(h*sc));
+  const c=document.createElement("canvas");c.width=w;c.height=h;
+  const x=c.getContext("2d",{willReadFrequently:true});x.drawImage(img,0,0,w,h);
+  try{
+   const d=x.getImageData(0,0,w,h),p=d.data,hist=new Uint32Array(256);
+   for(let i=0;i<p.length;i+=4){const g=((p[i]*299+p[i+1]*587+p[i+2]*114)/1000)|0;p[i]=p[i+1]=p[i+2]=g;hist[g]++}
+   const n=w*h;let lo=0,hi=255,a=0;
+   while(lo<255&&(a+=hist[lo])<n*0.02)lo++;
+   a=0;while(hi>0&&(a+=hist[hi])<n*0.02)hi--;
+   if(hi-lo>40){const k=255/(hi-lo);for(let i=0;i<p.length;i+=4){let v=(p[i]-lo)*k;v=v<0?0:v>255?255:v;p[i]=p[i+1]=p[i+2]=v}}
+   x.putImageData(d,0,0);
+  }catch(e){}
+  return c;
+ }
+ function busyUI(on){busy=on;$("rcCamLbl").classList.toggle("busy",on);$("rcFileLbl").classList.toggle("busy",on);if(!on)$("rcProgress").style.display="none"}
+ async function handleFile(file){
+  if(!file||busy)return;
+  busyUI(true);setStatus("Maak foto oop…",0);
+  let url=null;
+  try{
+   const li=await loadImage(file);url=li.url;
+   setStatus("Berei foto voor…",0);
+   const canvas=prep(li.img);
+   const blob=await new Promise(r=>canvas.toBlob(r,"image/png"));
+   if(!blob)throw new Error("Foto is te groot om te verwerk");
+   let w;
+   try{w=await getWorker()}
+   catch(e){
+    busyUI(false);
+    startReview("",url,"Kon nie die OCR-program laai nie. Maak seker jy het internet (dit is net die eerste keer nodig) en probeer weer. Intussen kan jy produkte hieronder self byvoeg.");
+    return;
+   }
+   setStatus("Lees strokie…",0);
+   const r=await w.recognize(blob);
+   busyUI(false);
+   startReview((r&&r.data&&r.data.text)||"",url,null);
+  }catch(e){
+   busyUI(false);
+   if(url)startReview("",url,"Iets het skeefgeloop met die foto (“"+(e&&e.message?e.message:"onbekende fout")+"”). Probeer ’n ander foto, of voeg produkte self by.");
+   else alert("Die foto kon nie oopgemaak word nie. Probeer ’n ander foto.");
+  }
+ }
+
+ /* ---------- Hersieningslys ---------- */
+ function applySuggest(it){const s=suggest(it.desc);if(s){it.cat=s.cat;it.src=s.type;it.from=s.from}else{it.cat="";it.src="";it.from=""}}
+ function mk(desc,amount,orig){
+  const it={id:++uid,on:true,desc:desc||"",orig:orig===undefined?(desc||""):orig,amount:(amount===""||amount==null)?"":String(amount),cat:"",manual:false,src:"",from:""};
+  applySuggest(it);return it;
+ }
+ function hint(it){
+  if(!it.cat)return ["Nuwe produk – kies ’n kategorie",true];
+  if(it.manual)return ["Jou keuse word onthou nadat jy bevestig",false];
+  if(it.src==="exact")return ["✓ Onthou van ’n vorige strokie",false];
+  if(it.src==="similar")return ["Soortgelyk aan “"+it.from+"” – voorstel, jy kan dit verander",false];
+  return ["",false];
+ }
+ function itemHtml(it){
+  const opts='<option value="">— Kies kategorie —</option>'+state.categories.map(c=>`<option value="${esc(c.name)}"${c.name===it.cat?" selected":""}>${esc(c.name)}</option>`).join("");
+  const h=hint(it);
+  return `<div class="rc-item${it.on?"":" off"}" data-id="${it.id}"><div class="rc-top"><input type="checkbox" class="rc-chk" data-f="on"${it.on?" checked":""} aria-label="Sluit in"><input data-f="desc" maxlength="70" value="${esc(it.desc)}" placeholder="Beskrywing" aria-label="Beskrywing"><button type="button" class="danger rc-x" data-act="del" aria-label="Verwyder lyn">×</button></div><div class="rc-row"><input data-f="amount" type="number" min="0.01" step="0.01" inputmode="decimal" value="${esc(it.amount)}" placeholder="0.00" aria-label="Bedrag"><select data-f="cat" class="${it.cat?"":"need"}" aria-label="Kategorie">${opts}</select></div><div class="rc-hint${h[1]?" need":""}">${esc(h[0])}</div></div>`;
+ }
+ function paintHint(row,it){
+  const h=hint(it),el=row.querySelector(".rc-hint");
+  el.textContent=h[0];el.classList.toggle("need",h[1]);
+  row.querySelector("select").classList.toggle("need",!it.cat);
+ }
+ function renderIgnored(){
+  const box=$("rcIgnored");
+  if(!rc.ignored.length){box.style.display="none";box.innerHTML="";return}
+  box.style.display="block";
+  box.innerHTML=`<details${rc.ignOpen?" open":""}><summary>Lyne wat ek geïgnoreer het (${rc.ignored.length})</summary><p class="muted" style="margin:8px 0 0">Totale, BTW, kaartbetalings, kleingeld, afslae en dergelike lyne. As ’n regte produk hier beland het, voeg dit terug.</p>`+rc.ignored.map((g,i)=>`<div class="txrow"><div><strong style="font-size:13px">${esc(g.text)}</strong></div>${g.amount!=null?`<button type="button" class="secondary" style="padding:7px 9px;font-size:11px;flex:none" data-act="useign" data-i="${i}">＋ Voeg by</button>`:""}</div>`).join("")+`</details>`;
+ }
+ function updateSummary(){
+  const on=rc.items.filter(i=>i.on);
+  const sum=on.reduce((s,i)=>s+(Number(i.amount)>0?Number(i.amount):0),0);
+  let h=`<strong>${on.length} produk${on.length===1?"":"te"} gekies · ${money(sum)}</strong>`;
+  if(rc.total!=null){
+   const d=Math.round((sum-rc.total)*100)/100;
+   h+=`<br>Totaal op die strokie (gelees): ${money(rc.total)} · `+(Math.abs(d)<0.005?"✓ stem ooreen":`verskil van ${money(Math.abs(d))} – kyk of iets ontbreek of verkeerd gelees is (afslae kan dit ook veroorsaak)`);
+  }
+  $("rcSummary").innerHTML=h;
+  $("rcCount").textContent=rc.items.length+(rc.items.length===1?" lyn":" lyne");
+  $("rcConfirm").textContent=on.length?`Bevestig en stoor ${on.length} uitgawe${on.length===1?"":"s"}`:"Bevestig en stoor uitgawes";
+ }
+ function renderReview(){
+  $("rcList").innerHTML=rc.items.length?rc.items.map(itemHtml).join(""):'<div class="empty">Geen produkte nie. Voeg self een by met die knoppie hieronder.</div>';
+  renderIgnored();updateSummary();
+ }
+ function startReview(text,url,err){
+  if(rc&&rc.url){try{URL.revokeObjectURL(rc.url)}catch(e){}}
+  const p=text?parse(text):{items:[],ignored:[],total:null};
+  rc={url,items:[],ignored:p.ignored,total:p.total,ignOpen:false};
+  p.items.forEach(x=>rc.items.push(mk(x.desc,x.amount.toFixed(2))));
+  $("rcDate").value=(text&&findDate(text))||todayISO();
+  const prev=$("rcPrev");if(url){prev.src=url;prev.style.display="block"}else prev.style.display="none";
+  let msg=err;
+  if(!msg)msg=rc.items.length?"Gaan elke lyn mooi na – OCR maak soms foute. Niks is nog gestoor nie.":"Ek kon geen produkte uit die foto lees nie. Probeer ’n skerper, beter belige foto, of voeg produkte self by.";
+  $("rcMsg").innerHTML=`<div class="notice" style="margin-top:0">${esc(msg)}</div>`;
+  $("rcReview").style.display="block";
+  renderReview();
+  try{$("rcReview").scrollIntoView({behavior:"smooth",block:"start"})}catch(e){}
+ }
+ function resetReceipt(){
+  if(rc&&rc.url){try{URL.revokeObjectURL(rc.url)}catch(e){}}
+  rc=null;$("rcReview").style.display="none";$("rcList").innerHTML="";$("rcIgnored").innerHTML="";$("rcPrev").removeAttribute("src");
+ }
+ function itemOf(r){return r?rc.items.find(i=>i.id===Number(r.dataset.id)):null}
+
+ const list=$("rcList");
+ list.addEventListener("input",e=>{
+  const r=e.target.closest(".rc-item"),it=itemOf(r),f=e.target.dataset.f;if(!it)return;
+  if(f==="desc")it.desc=e.target.value;else if(f==="amount")it.amount=e.target.value;else return;
+  r.classList.remove("bad");updateSummary();
+ });
+ list.addEventListener("change",e=>{
+  const r=e.target.closest(".rc-item"),it=itemOf(r),f=e.target.dataset.f;if(!it)return;
+  if(f==="on"){it.on=e.target.checked;r.classList.toggle("off",!it.on);updateSummary()}
+  else if(f==="cat"){it.cat=e.target.value;it.manual=true;r.classList.remove("bad");paintHint(r,it)}
+  else if(f==="desc"){it.desc=e.target.value;if(!it.manual){applySuggest(it);r.querySelector("select").value=it.cat;paintHint(r,it)}}
+ });
+ list.addEventListener("click",e=>{
+  const b=e.target.closest("[data-act=del]");if(!b)return;
+  const it=itemOf(b.closest(".rc-item"));if(!it)return;
+  rc.items=rc.items.filter(x=>x!==it);renderReview();
+ });
+ $("rcIgnored").addEventListener("click",e=>{
+  const b=e.target.closest("[data-act=useign]");if(!b||!rc)return;
+  const i=Number(b.dataset.i),g=rc.ignored[i];if(!g)return;
+  rc.items.push(mk(g.desc.slice(0,70),g.amount.toFixed(2),g.desc));
+  rc.ignored.splice(i,1);rc.ignOpen=true;renderReview();
+ });
+ $("rcAdd").addEventListener("click",()=>{
+  if(!rc)return;
+  rc.items.push(mk("","",""));renderReview();
+  const ins=list.querySelectorAll('.rc-item [data-f="desc"]');if(ins.length)ins[ins.length-1].focus();
+ });
+ $("rcCancel").addEventListener("click",()=>{
+  if(rc&&rc.items.length&&!confirm("Gooi hierdie strokie se lys weg? Niks is nog gestoor nie."))return;
+  resetReceipt();
+ });
+ $("rcConfirm").addEventListener("click",()=>{
+  if(!rc)return;
+  const sel=rc.items.filter(i=>i.on);
+  if(!sel.length){alert("Kies ten minste een produk om te stoor.");return}
+  const date=$("rcDate").value;
+  if(!date){alert("Kies ’n datum vir hierdie uitgawes.");return}
+  let first=null,noCat=0,noAmt=0,noDesc=0;
+  list.querySelectorAll(".rc-item").forEach(r=>r.classList.remove("bad"));
+  sel.forEach(it=>{
+   const bad=[];
+   if(!it.desc.trim()){noDesc++;bad.push(1)}
+   if(!(Number(it.amount)>0)){noAmt++;bad.push(1)}
+   if(!validCat(it.cat)){noCat++;bad.push(1)}
+   if(bad.length){const r=list.querySelector('.rc-item[data-id="'+it.id+'"]');if(r){r.classList.add("bad");if(!first)first=r}}
+  });
+  if(first){
+   const parts=[];
+   if(noCat)parts.push(noCat+" sonder kategorie");
+   if(noAmt)parts.push(noAmt+" sonder geldige bedrag");
+   if(noDesc)parts.push(noDesc+" sonder beskrywing");
+   alert("Maak eers die gemerkte lyne klaar ("+parts.join(", ")+"). Jy kan ook ’n lyn afmerk of verwyder as jy dit nie wil stoor nie.");
+   try{first.scrollIntoView({behavior:"smooth",block:"center"})}catch(e){}
+   return;
+  }
+  let total=0;
+  sel.forEach(it=>{
+   const amount=Math.round(Number(it.amount)*100)/100;total+=amount;
+   state.transactions.push({id:String(Date.now())+Math.random().toString(16).slice(2),date,category:it.cat,description:it.desc.trim(),amount});
+   remember(it.orig,it.desc.trim(),it.cat);
+  });
+  save();render();updateMemInfo();resetReceipt();
+  alert(sel.length+" uitgawe"+(sel.length===1?"":"s")+" gestoor ("+money(total)+").");
+  showView("home");
+ });
+ [$("rcCamera"),$("rcFile")].forEach(inp=>inp.addEventListener("change",async e=>{
+  const f=e.target.files&&e.target.files[0];
+  if(rc&&rc.items.length&&f&&!confirm("Jy het ’n strokie se lys oop wat nog nie gestoor is nie. Vervang dit met die nuwe foto?")){e.target.value="";return}
+  await handleFile(f);e.target.value="";
+ }));
+ updateMemInfo();
+})();
 
 render();
 if("serviceWorker" in navigator && location.protocol.startsWith("http"))navigator.serviceWorker.register("./sw.js").catch(()=>{});
