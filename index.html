@@ -101,6 +101,7 @@ footer{font-size:11px;color:var(--muted);text-align:center;padding:16px}
     <button type="button" class="secondary full" id="rcCancel" style="margin-top:9px">Gooi weg / begin oor</button>
    </div>
    <div class="card rc-ign" id="rcIgnored" style="display:none"></div>
+   <div class="card rc-ign" id="rcRawBox" style="display:none"><details><summary>Wys wat die OCR gelees het</summary><pre id="rcRaw" style="white-space:pre-wrap;word-break:break-word;font-size:11px;margin:8px 0 0"></pre></details></div>
   </div>
  </section>
  <section id="shopping" class="view">
@@ -112,7 +113,6 @@ footer{font-size:11px;color:var(--muted);text-align:center;padding:16px}
  <section id="reports" class="view">
   <div class="section-head"><h2>Weeklikse staat</h2><span class="muted">Inkomste en uitgawes</span></div>
   <div class="card"><div class="week-head"><strong>Week waarin datum val</strong><input type="date" id="reportDate"></div><div class="summary-grid"><div class="metric"><div class="label">INKOMSTE AANGeteken</div><div class="value good" id="weekIncome">R0</div></div><div class="metric"><div class="label">UITGAWES</div><div class="value" id="weekSpent">R0</div></div><div class="metric"><div class="label">WEEK SE VERSKIL</div><div class="value" id="weekNet">R0</div></div><div class="metric"><div class="label">MAAND SE GELD OOR</div><div class="value" id="monthRemaining">R0</div></div></div><div id="weekRange" class="muted" style="margin-top:12px"></div><div id="weekBreakdown" style="margin-top:12px"></div></div>
-  <div class="card"><h3 style="font-size:14px;margin:0 0 6px">Teken inkomste aan</h3><form id="incomeForm"><label for="incomeDate">Datum</label><input id="incomeDate" type="date" required><label for="incomeDesc">Beskrywing</label><input id="incomeDesc" placeholder="bv. Toelae / salaris" maxlength="70" required><label for="incomeAmount">Bedrag (R)</label><input id="incomeAmount" type="number" min="0.01" step="0.01" inputmode="decimal" required><button class="primary full" style="margin-top:14px">Stoor inkomste</button></form></div>
   <div class="card"><h3 style="font-size:14px;margin:0 0 8px">Is ek op koers vir die maand?</h3><div id="paceReport"></div></div>
  </section>
  <section id="savings" class="view">
@@ -213,8 +213,6 @@ function newMonth(){if(!confirm("Is jy seker? Dit vee al jou huidige maand se ui
 function dateOnly(s){return new Date(s+"T12:00:00")}function weekStart(d){const x=new Date(d);x.setHours(0,0,0,0);x.setDate(x.getDate()-((x.getDay()+6)%7));return x}function fmtDate(d){return d.toLocaleDateString("af-ZA",{day:"numeric",month:"short"})}
 function renderReport(){const inp=document.getElementById("reportDate");if(!inp.value)inp.value=todayISO();const chosen=dateOnly(inp.value),start=weekStart(chosen),end=new Date(start);end.setDate(end.getDate()+6);const iso=d=>{const x=new Date(d.getTime()-d.getTimezoneOffset()*60000);return x.toISOString().slice(0,10)};const rows=state.transactions.filter(t=>t.date>=iso(start)&&t.date<=iso(end));const inc=rows.filter(t=>t.type==="income").reduce((a,t)=>a+Number(t.amount),0),out=rows.filter(isExpense).reduce((a,t)=>a+Number(t.amount),0),month=chosen.getMonth(),year=chosen.getFullYear(),monthRows=state.transactions.filter(t=>t.date&&dateOnly(t.date).getMonth()===month&&dateOnly(t.date).getFullYear()===year),monthOut=monthRows.filter(isExpense).reduce((a,t)=>a+Number(t.amount),0);document.getElementById("weekIncome").textContent=money(inc);document.getElementById("weekSpent").textContent=money(out);document.getElementById("weekNet").textContent=money(inc-out);document.getElementById("weekNet").className="value "+(inc-out>=0?"good":"bad");document.getElementById("monthRemaining").textContent=money(state.income-monthOut);document.getElementById("weekRange").textContent="Maandag "+fmtDate(start)+" tot Sondag "+fmtDate(end);let groups={};rows.filter(isExpense).forEach(t=>{const c=state.categories.find(c=>c.name===t.category),g=c?.group||"Ander";groups[g]=(groups[g]||0)+Number(t.amount)});document.getElementById("weekBreakdown").innerHTML=Object.keys(groups).length?"<strong style='font-size:13px'>Uitgawes per klas</strong>"+Object.entries(groups).map(([g,v])=>`<div class="txrow"><strong>${esc(g)}</strong><span class="txamt">${money(v)}</span></div>`).join(""):'<div class="empty">Geen uitgawes vir hierdie week nie.</div>';const days=Math.max(1,Math.min(new Date(year,month+1,0).getDate(),chosen.getDate())),remainingDays=new Date(year,month+1,0).getDate()-days,avg=monthOut/days,projected=monthOut+avg*remainingDays,bal=state.income-projected;const classBudgets={};state.categories.forEach(c=>{const g=c.group||"Ander";classBudgets[g]=(classBudgets[g]||0)+Number(c.budget)});const classSpent={};monthRows.filter(isExpense).forEach(t=>{const c=state.categories.find(c=>c.name===t.category),g=c?.group||"Ander";classSpent[g]=(classSpent[g]||0)+Number(t.amount)});const classHtml=Object.keys(classBudgets).map(g=>{const b=classBudgets[g],v=classSpent[g]||0,r=b-v,expected=b*days/new Date(year,month+1,0).getDate(),perDay=remainingDays>0?Math.max(0,r)/remainingDays:Math.max(0,r);const onTrack=v<=expected;return `<div class="txrow"><div style="flex:1"><strong>${esc(g)}</strong><small>${money(v)} van ${money(b)} bestee · ${onTrack?"Op koers":"Voor op begroting"}</small><div class="mini"><span style="width:${b?Math.min(100,v/b*100):0}%"></span></div><small class="${r>=0?"good":"bad"}">${r>=0?money(r)+" oor":"Oorskry met "+money(-r)} · ${remainingDays>0?money(perDay)+" per dag oor":"Maand eindig"}</small></div></div>`}).join("");document.getElementById("paceReport").innerHTML=`<p>Jy het ${money(monthOut)} van jou ${money(state.income)} maandinkomste bestee.</p><p>Gemiddeld per dag: <strong>${money(avg)}</strong></p><p>As jy teen dieselfde tempo aangaan, sal jy ongeveer <strong>${money(bal)}</strong> aan die einde van die maand oor hê.</p><p class="${bal>=0?"good":"bad"}"><strong>${bal>=0?"Jy is tans binne jou maandbegroting.":"Pasop: teen hierdie tempo gaan jy jou begroting oorskry."}</strong></p><h4 style="margin:18px 0 4px">Maandelikse klasbegrotings</h4>${classHtml}<p class="muted">“Op koers” vergelyk jou besteding met die deel van die klasbegroting wat jy teen hierdie datum behoort te gebruik. Hierdie skatting gebruik uitgawes wat in die gekose maand aangeteken is.</p>`}
 document.getElementById("reportDate").addEventListener("change",renderReport);
-document.getElementById("incomeForm").addEventListener("submit",e=>{e.preventDefault();const amount=Number(incomeAmount.value);if(!(amount>0))return;state.transactions.push({id:String(Date.now())+Math.random().toString(16).slice(2),type:"income",date:incomeDate.value,description:incomeDesc.value.trim(),amount});save();e.target.reset();incomeDate.value=todayISO();render();renderReport();alert("Inkomste gestoor.")});
-incomeDate.value=todayISO();
 document.getElementById("shoppingForm").addEventListener("submit",e=>{e.preventDefault();state.shopping.push({id:String(Date.now()),item:shopItem.value.trim(),qty:shopQty.value.trim(),note:shopNote.value.trim(),done:false});save();e.target.reset();renderShopping()});
 function renderShopping(){const open=state.shopping.filter(x=>!x.done),done=state.shopping.filter(x=>x.done);shoppingCount.textContent=open.length+" nog nodig";const row=x=>`<div class="txrow"><div><strong>${esc(x.item)}</strong><small>${esc([x.qty,x.note].filter(Boolean).join(" · "))}</small></div><div><button class="secondary" style="padding:7px 9px;font-size:11px" onclick="toggleShop('${x.id}')">${x.done?"Herstel":"Gekoop ✓"}</button><button class="danger" style="padding:7px 9px;font-size:11px;margin-top:4px" onclick="deleteShop('${x.id}')">×</button></div></div>`;shoppingOpen.innerHTML=open.length?open.map(row).join(""):'<div class="empty">Jou inkopielys is leeg.</div>';shoppingDone.innerHTML=done.length?done.map(row).join(""):'<div class="empty">Nog niks afgemerk nie.</div>'}
 function toggleShop(id){const x=state.shopping.find(x=>x.id===id);if(x)x.done=!x.done;save();renderShopping()}function deleteShop(id){state.shopping=state.shopping.filter(x=>x.id!==id);save();renderShopping()}function clearBought(){state.shopping=state.shopping.filter(x=>!x.done);save();renderShopping()}
@@ -287,7 +285,7 @@ document.getElementById("goalForm").addEventListener("submit",e=>{e.preventDefau
  }
 
  /* ---------- Teks → produklyne ---------- */
- const PRICE_END=/(?:\bR\s*)?(-?\s*(?:\d{1,3}(?:,\d{3})+\.\d{2}|\d+[.,]\d{2}))(?:\s*[A-Za-z*#]{1,2})?\s*$/;
+ const PRICE_END=/(?:\bR\s*)?(-?\s*(?:\d{1,3}(?:,\d{3})+\.\d{2}|\d+\s?[.,]\s?\d{2}))(?:\s*[A-Za-z*#|!)\]]{1,3})?\s*$/;
  const SKIP=/\b(sub\s?-?total|subtotaal|total|totaal|vat|btw|tax|belasting|change|kleingeld|cash|kontant|card|kaart|visa|master\s?card|maestro|debit|credit|eft|pos|payment|betaling|tendered|paid|betaal|balance|saldo|due|amount|bedrag|rounding|afronding|saving|savings|saved|discount|afslag|korting|voucher|coupon|points|punte|loyalty|rewards?|smart\s?shopper|xtra|clubcard|invoice|faktuur|receipt|slip|cashier|kassier|till|terminal|auth|approval|ref|tel|phone|fax|reg|www|http|thank|dankie|welcome|welkom|items?|date|datum|time|tyd)\b/i;
  function num(s){s=String(s).replace(/\s/g,"");if(/^-?\d{1,3}(,\d{3})+\.\d{2}$/.test(s))s=s.replace(/,/g,"");else s=s.replace(",",".");return Number(s)}
  function hasWord(d){
@@ -330,6 +328,18 @@ document.getElementById("goalForm").addEventListener("submit",e=>{e.preventDefau
   });
   return {items,ignored,total};
  }
+ function lenient(text){
+  const items=[];
+  String(text).split(/\r?\n/).forEach(raw=>{
+   const line=raw.replace(/\s+/g," ").trim();
+   if(!line||SKIP.test(line)||isDiscount(line))return;
+   const ms=[...line.matchAll(/\d+\s?[.,]\s?\d{2}(?!\d)/g)];if(!ms.length)return;
+   const m=ms[ms.length-1],val=num(m[0]);if(!(val>0)||val>100000)return;
+   const d=cleanDesc(line.slice(0,m.index));if(!hasWord(d))return;
+   items.push({desc:d.slice(0,70),amount:val});
+  });
+  return items;
+ }
  function findDate(text){
   const t=new Date();
   const ok=(y,m,d)=>{if(y<100)y+=2000;if(y<2000||y>t.getFullYear()+1||m<1||m>12||d<1||d>31)return null;const dt=new Date(y,m-1,d);if(dt.getMonth()!==m-1)return null;if(dt>new Date(t.getFullYear(),t.getMonth(),t.getDate()+1))return null;return y+"-"+String(m).padStart(2,"0")+"-"+String(d).padStart(2,"0")};
@@ -364,8 +374,8 @@ document.getElementById("goalForm").addEventListener("submit",e=>{e.preventDefau
   setStatus("Laai OCR-program…",0);
   await loadTess();
   let w;
-  try{w=await Tesseract.createWorker("eng",1,{logger})}
-  catch(e){w=await Tesseract.createWorker("eng",1,{logger,langPath:ALT_LANG})}
+  try{w=await Tesseract.createWorker("eng",1,{logger,langPath:ALT_LANG})}
+  catch(e){w=await Tesseract.createWorker("eng",1,{logger})}
   try{await w.setParameters({tessedit_pageseg_mode:"6",preserve_interword_spaces:"1"})}catch(e){}
   worker=w;return w;
  }
@@ -377,11 +387,12 @@ document.getElementById("goalForm").addEventListener("submit",e=>{e.preventDefau
    img.src=url;
   });
  }
- function prep(img){
+ function prep(img,crop){
   const MAX=3000;let w=img.naturalWidth,h=img.naturalHeight;
   const sc=Math.min(1,MAX/Math.max(w,h));w=Math.max(1,Math.round(w*sc));h=Math.max(1,Math.round(h*sc));
   const c=document.createElement("canvas");c.width=w;c.height=h;
   const x=c.getContext("2d",{willReadFrequently:true});x.drawImage(img,0,0,w,h);
+  let box=null;
   try{
    const d=x.getImageData(0,0,w,h),p=d.data,hist=new Uint32Array(256);
    for(let i=0;i<p.length;i+=4){const g=((p[i]*299+p[i+1]*587+p[i+2]*114)/1000)|0;p[i]=p[i+1]=p[i+2]=g;hist[g]++}
@@ -390,8 +401,29 @@ document.getElementById("goalForm").addEventListener("submit",e=>{e.preventDefau
    a=0;while(hi>0&&(a+=hist[hi])<n*0.02)hi--;
    if(hi-lo>40){const k=255/(hi-lo);for(let i=0;i<p.length;i+=4){let v=(p[i]-lo)*k;v=v<0?0:v>255?255:v;p[i]=p[i+1]=p[i+2]=v}}
    x.putImageData(d,0,0);
-  }catch(e){}
-  return c;
+   if(crop){
+    /* vind die helder strokie-gedeelte (Otsu op ’n verkleinde weergawe) */
+    const S=4,sw=Math.floor(w/S),sh=Math.floor(h/S),sg=new Uint8Array(sw*sh),sh2=new Uint32Array(256);
+    for(let yy=0;yy<sh;yy++)for(let xx=0;xx<sw;xx++){const v=p[((yy*S)*w+xx*S)*4];sg[yy*sw+xx]=v;sh2[v]++}
+    const tot=sw*sh;let sumAll=0;for(let t=0;t<256;t++)sumAll+=t*sh2[t];
+    let wB=0,sumB=0,best=0,thr=128;
+    for(let t=0;t<256;t++){wB+=sh2[t];if(!wB)continue;const wF=tot-wB;if(!wF)break;sumB+=t*sh2[t];const mB=sumB/wB,mF=(sumAll-sumB)/wF,v=wB*wF*(mB-mF)*(mB-mF);if(v>best){best=v;thr=t}}
+    const rows=new Float32Array(sh),cols=new Float32Array(sw);
+    for(let yy=0;yy<sh;yy++)for(let xx=0;xx<sw;xx++)if(sg[yy*sw+xx]>thr){rows[yy]++;cols[xx]++}
+    let rm=0,cm=0;for(let i=0;i<sh;i++)if(rows[i]>rm)rm=rows[i];for(let i=0;i<sw;i++)if(cols[i]>cm)cm=cols[i];
+    let y0=0,y1=sh-1,x0=0,x1=sw-1;
+    while(y0<sh&&rows[y0]<0.3*rm)y0++;while(y1>0&&rows[y1]<0.3*rm)y1--;
+    while(x0<sw&&cols[x0]<0.3*cm)x0++;while(x1>0&&cols[x1]<0.3*cm)x1--;
+    const bw=(x1-x0)*S,bh=(y1-y0)*S;
+    if(bw>w*0.15&&bh>h*0.15&&(bw<w*0.93||bh<h*0.93)){const pad=24;const bx=Math.max(0,x0*S-pad),by=Math.max(0,y0*S-pad);box={x:bx,y:by,w:Math.min(w-bx,bw+2*pad),h:Math.min(h-by,bh+2*pad)}}
+   }
+  }catch(e){box=null}
+  if(!box)return c;
+  const k=Math.max(0.6,Math.min(2.5,1800/box.w));
+  const o=document.createElement("canvas");o.width=Math.round(box.w*k);o.height=Math.round(box.h*k);
+  const ox=o.getContext("2d");ox.imageSmoothingEnabled=true;ox.imageSmoothingQuality="high";
+  ox.drawImage(c,box.x,box.y,box.w,box.h,0,0,o.width,o.height);
+  return o;
  }
  function busyUI(on){busy=on;$("rcCamLbl").classList.toggle("busy",on);$("rcFileLbl").classList.toggle("busy",on);if(!on)$("rcProgress").style.display="none"}
  async function handleFile(file){
@@ -400,21 +432,29 @@ document.getElementById("goalForm").addEventListener("submit",e=>{e.preventDefau
   let url=null;
   try{
    const li=await loadImage(file);url=li.url;
-   setStatus("Berei foto voor…",0);
-   const canvas=prep(li.img);
-   const blob=await new Promise(r=>canvas.toBlob(r,"image/png"));
-   if(!blob)throw new Error("Foto is te groot om te verwerk");
    let w;
    try{w=await getWorker()}
    catch(e){
     busyUI(false);
-    startReview("",url,"Kon nie die OCR-program laai nie. Maak seker jy het internet (dit is net die eerste keer nodig) en probeer weer. Intussen kan jy produkte hieronder self byvoeg.");
+    startReview("",url,"Kon nie die OCR-program laai nie (“"+(e&&e.message?e.message:"onbekende fout")+"”). Maak seker jy het internet (net die eerste keer nodig) en probeer weer. Intussen kan jy produkte hieronder self byvoeg.");
     return;
    }
-   setStatus("Lees strokie…",0);
-   const r=await w.recognize(blob);
+   let best=null;
+   for(let i=0;i<2;i++){
+    setStatus(i?"Probeer weer met ’n ander metode…":"Berei foto voor…",0);
+    await new Promise(r=>setTimeout(r,40));
+    const canvas=prep(li.img,i===0);  /* 1: uitgesny en vergroot, 2: hele foto */
+    const blob=await new Promise(r=>canvas.toBlob(r,"image/png"));
+    if(!blob)throw new Error("Foto is te groot om te verwerk");
+    setStatus("Lees strokie…",0);
+    const r=await w.recognize(blob);
+    const text=(r&&r.data&&r.data.text)||"";
+    const n=parse(text).items.length;
+    if(!best||n>best.n)best={n,text};
+    if(n>=2)break;
+   }
    busyUI(false);
-   startReview((r&&r.data&&r.data.text)||"",url,null);
+   startReview(best.text,url,null);
   }catch(e){
    busyUI(false);
    if(url)startReview("",url,"Iets het skeefgeloop met die foto (“"+(e&&e.message?e.message:"onbekende fout")+"”). Probeer ’n ander foto, of voeg produkte self by.");
@@ -470,13 +510,18 @@ document.getElementById("goalForm").addEventListener("submit",e=>{e.preventDefau
  function startReview(text,url,err){
   if(rc&&rc.url){try{URL.revokeObjectURL(rc.url)}catch(e){}}
   const p=text?parse(text):{items:[],ignored:[],total:null};
+  let guessed=false;
+  if(text&&!p.items.length){const l=lenient(text);if(l.length){p.items=l;guessed=true}}
   rc={url,items:[],ignored:p.ignored,total:p.total,ignOpen:false};
   p.items.forEach(x=>rc.items.push(mk(x.desc,x.amount.toFixed(2))));
   $("rcDate").value=(text&&findDate(text))||todayISO();
   const prev=$("rcPrev");if(url){prev.src=url;prev.style.display="block"}else prev.style.display="none";
   let msg=err;
+  if(!msg&&guessed)msg="Die strokie was moeilik om te lees. Hier is my beste raaiskoot – kyk elke lyn mooi na en maak reg. Niks is nog gestoor nie.";
   if(!msg)msg=rc.items.length?"Gaan elke lyn mooi na – OCR maak soms foute. Niks is nog gestoor nie.":"Ek kon geen produkte uit die foto lees nie. Probeer ’n skerper, beter belige foto, of voeg produkte self by.";
   $("rcMsg").innerHTML=`<div class="notice" style="margin-top:0">${esc(msg)}</div>`;
+  $("rcRaw").textContent=text||"(Niks is gelees nie)";
+  $("rcRawBox").style.display=text?"block":"none";
   $("rcReview").style.display="block";
   renderReview();
   try{$("rcReview").scrollIntoView({behavior:"smooth",block:"start"})}catch(e){}
