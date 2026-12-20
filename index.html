@@ -1,0 +1,140 @@
+<!doctype html>
+<html lang="af">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<meta name="theme-color" content="#17365d">
+<title>My Budget</title>
+<link rel="manifest" href="manifest.webmanifest">
+<style>
+:root{--navy:#17365d;--blue:#24527a;--teal:#0f6b78;--bg:#f3f6fa;--card:#fff;--ink:#1d2939;--muted:#667085;--line:#e4eaf1;--green:#16845b;--red:#bd3b36;--amber:#a65d08}
+*{box-sizing:border-box}body{margin:0;background:var(--bg);color:var(--ink);font-family:-apple-system,BlinkMacSystemFont,"Segoe UI",sans-serif;padding-bottom:calc(82px + env(safe-area-inset-bottom))}
+header{background:linear-gradient(135deg,#17365d,#245b78);color:white;padding:22px 18px 24px;border-radius:0 0 24px 24px}
+.top{display:flex;justify-content:space-between;align-items:center}.brand{font-weight:800;font-size:19px;letter-spacing:.3px}.month{font-size:12px;background:#ffffff22;padding:7px 10px;border-radius:20px}
+.kicker{font-size:11px;opacity:.8;letter-spacing:1px;margin-top:24px}.big{font-size:34px;font-weight:800;margin:4px 0 10px}.bar{height:9px;background:#ffffff35;border-radius:10px;overflow:hidden}.bar>span{display:block;height:100%;background:#74d6a4;border-radius:10px;width:0}.substats{display:flex;justify-content:space-between;font-size:12px;opacity:.85;margin-top:8px}
+main{padding:16px;max-width:650px;margin:auto}.section-head{display:flex;justify-content:space-between;align-items:center;margin:20px 2px 10px}.section-head h2{font-size:16px;margin:0}.muted{color:var(--muted);font-size:12px}
+.card{background:var(--card);border:1px solid var(--line);border-radius:16px;padding:15px;margin-bottom:11px;box-shadow:0 2px 8px #1b355008}
+.summary-grid{display:grid;grid-template-columns:1fr 1fr;gap:10px;margin-top:14px}.metric .label{font-size:11px;color:var(--muted)}.metric .value{font-size:19px;font-weight:750;margin-top:5px}
+.cat{display:grid;grid-template-columns:1fr auto;gap:8px;align-items:center}.catname{font-weight:700;font-size:14px}.amount{text-align:right;font-weight:750;font-size:14px}.remain{font-size:12px;color:var(--muted);margin-top:3px}.mini{height:6px;background:#edf1f5;border-radius:8px;margin-top:10px;overflow:hidden}.mini span{display:block;height:100%;background:#2e9b72;border-radius:8px}.over .mini span{background:#cf514b}.over .remain{color:var(--red)}
+button{border:0;border-radius:13px;padding:13px 15px;font-size:14px;font-weight:700;cursor:pointer}.primary{background:var(--navy);color:white}.secondary{background:#eaf0f6;color:var(--navy)}.danger{background:#fff0ef;color:var(--red)}.full{width:100%}
+nav{position:fixed;bottom:0;left:0;right:0;background:#ffffffed;backdrop-filter:blur(12px);border-top:1px solid var(--line);display:flex;justify-content:space-around;padding:9px 8px calc(9px + env(safe-area-inset-bottom));z-index:5}
+nav button{background:transparent;color:var(--muted);font-size:11px;padding:7px 12px;display:flex;flex-direction:column;gap:4px;align-items:center}nav button.active{color:var(--navy)}nav b{font-size:19px}
+.view{display:none}.view.active{display:block}
+label{display:block;font-size:12px;font-weight:700;color:#475467;margin:12px 0 6px}
+input,select{width:100%;padding:13px;border:1px solid #d6dee8;border-radius:11px;background:white;font-size:16px;color:var(--ink)}
+form .row{display:grid;grid-template-columns:1fr 1fr;gap:10px}
+.txrow{display:flex;justify-content:space-between;gap:10px;padding:12px 0;border-bottom:1px solid var(--line)}.txrow:last-child{border:0}.txrow strong{font-size:14px}.txrow small{display:block;color:var(--muted);margin-top:4px}.txamt{text-align:right;white-space:nowrap;font-weight:750}.empty{text-align:center;color:var(--muted);padding:25px 8px;font-size:13px}
+.notice{background:#fff8e8;border:1px solid #f3dfad;color:#754c08;padding:12px;border-radius:12px;font-size:12px;line-height:1.45;margin:12px 0}
+footer{font-size:11px;color:var(--muted);text-align:center;padding:16px}
+</style>
+</head>
+<body>
+<header>
+ <div class="top"><div class="brand">MY BUDGET</div><div class="month" id="monthLabel"></div></div>
+ <div class="kicker">GELD NOG BESKIKBAAR</div>
+ <div class="big" id="available">R5 000,00</div>
+ <div class="bar"><span id="spentBar"></span></div>
+ <div class="substats"><span id="incomeLabel">R5 000 inkomste</span><span id="spentLabel">R0 bestee</span></div>
+ <div class="summary-grid">
+  <div class="metric"><div class="label">BESTEE</div><div class="value" id="spentMetric">R0</div></div>
+  <div class="metric"><div class="label">OOR / MOONTLIKE SPAARGELD</div><div class="value" id="leftMetric">R5 000</div></div>
+ </div>
+</header>
+<main>
+ <section id="home" class="view active">
+  <div class="section-head"><h2>My kategorieë</h2><span class="muted">Maandelikse limiete</span></div>
+  <div id="categoryList"></div>
+  <button class="primary full" onclick="showView('add')">＋ Voeg uitgawe by</button>
+  <div class="notice">Wenk: Tik elke aankoop dadelik in. Die bedrag word van die gekose kategorie én jou totale beskikbare geld afgetrek.</div>
+ </section>
+ <section id="add" class="view">
+  <div class="section-head"><h2>Voeg uitgawe by</h2><span class="muted">Vul jou aankoop in</span></div>
+  <div class="card">
+   <form id="expenseForm">
+    <label for="date">Datum</label><input id="date" type="date" required>
+    <label for="category">Kategorie</label><select id="category" required></select>
+    <label for="description">Wat het jy gekoop?</label><input id="description" placeholder="bv. Melk, brood, hoender" required maxlength="70">
+    <label for="amount">Bedrag (R)</label><input id="amount" type="number" min="0.01" step="0.01" inputmode="decimal" placeholder="0.00" required>
+    <button class="primary full" style="margin-top:18px" type="submit">Stoor uitgawe</button>
+   </form>
+  </div>
+ </section>
+ <section id="history" class="view">
+  <div class="section-head"><h2>My uitgawes</h2><span class="muted" id="txCount">0 inskrywings</span></div>
+  <div class="card" id="transactions"></div>
+ </section>
+ <section id="settings" class="view">
+  <div class="section-head"><h2>Begroting & maand</h2></div>
+  <div class="card">
+   <label for="income">Maandelikse inkomste (R)</label><input id="income" type="number" min="0" step="1">
+   <p class="muted">Jy kan jou inkomste of kategorie-limiete verander. Die app bereken alles onmiddellik.</p>
+   <div id="budgetEditors"></div>
+   <button class="primary full" onclick="saveSettings()" style="margin-top:15px">Stoor begroting</button>
+  </div>
+  <div class="card">
+   <h3 style="margin:0 0 8px;font-size:15px">Maand afsluit</h3>
+   <p class="muted">Laai eers jou uitgawes af as rugsteun. Begin dan 'n nuwe maand. Die nuwe maand begin met dieselfde begroting en geen uitgawes nie.</p>
+   <button class="secondary full" onclick="exportData()">Laai rugsteun af (CSV)</button>
+   <button class="danger full" onclick="newMonth()" style="margin-top:9px">Begin nuwe maand / vee uitgawes uit</button>
+  </div>
+  <div class="notice">Jou data word op hierdie toestel in jou blaaier gestoor. Moenie jou blaaierdata uitvee voordat jy 'n rugsteun gemaak het nie.</div>
+ </section>
+ <footer>Privaat begrotingsapp • Data bly op hierdie toestel</footer>
+</main>
+<nav>
+ <button class="active" data-view="home" onclick="showView('home')"><b>⌂</b>Oorsig</button>
+ <button data-view="add" onclick="showView('add')"><b>＋</b>Voeg by</button>
+ <button data-view="history" onclick="showView('history')"><b>☷</b>Uitgawes</button>
+ <button data-view="settings" onclick="showView('settings')"><b>⚙</b>Stellings</button>
+</nav>
+<script>
+const DEFAULTS = [
+ ["Vleis en proteïen",850,"Groceries"],["Groente en vrugte",300,"Groceries"],
+ ["Brood, rys, pasta en aartappels",400,"Groceries"],["Ontbyt",250,"Groceries"],
+ ["Melk en suiwel",250,"Groceries"],["Ligte etes",250,"Groceries"],["Souse en speserye",200,"Groceries"],
+ ["Kuiergeld – drank",1200,"Kuiergeld"],["Uiteet",400,"Uiteet"],
+ ["Tandepasta en tandeborsel",50,"Toiletware"],
+ ["Seep / stortgel",50,"Toiletware"],["Sjampoe en opknapper",60,"Toiletware"],
+ ["Deodorant",60,"Toiletware"],["Wasgoed- en skoonmaakmiddels",70,"Toiletware"],
+ ["Ander persoonlike produkte",30,"Toiletware"],["Onvoorsiene uitgawes",300,"Onvoorsien"],
+ ["Beplande spaargeld",200,"Spaar"]
+];
+const KEY="myBudgetApp_v1";
+let state=load();
+function load(){try{const x=JSON.parse(localStorage.getItem(KEY));if(x&&Array.isArray(x.categories)&&Array.isArray(x.transactions))return x}catch(e){}return {income:5000,categories:DEFAULTS.map(x=>({name:x[0],budget:x[1],group:x[2]})),transactions:[]}}
+function save(){localStorage.setItem(KEY,JSON.stringify(state))}
+function money(n){return "R"+Number(n||0).toLocaleString("en-ZA",{minimumFractionDigits:2,maximumFractionDigits:2})}
+function spentFor(name){return state.transactions.filter(t=>t.category===name).reduce((s,t)=>s+Number(t.amount),0)}
+function totalSpent(){return state.transactions.reduce((s,t)=>s+Number(t.amount),0)}
+function render(){
+ const spent=totalSpent(),left=state.income-spent;
+ document.getElementById("monthLabel").textContent=new Date().toLocaleDateString("af-ZA",{month:"long",year:"numeric"});
+ document.getElementById("available").textContent=money(left);
+ document.getElementById("incomeLabel").textContent=money(state.income)+" inkomste";
+ document.getElementById("spentLabel").textContent=money(spent)+" bestee";
+ document.getElementById("spentMetric").textContent=money(spent);
+ document.getElementById("leftMetric").textContent=money(left);
+ document.getElementById("spentBar").style.width=Math.min(100,Math.max(0,spent/Math.max(1,state.income)*100))+"%";
+ document.getElementById("categoryList").innerHTML=state.categories.map(c=>{
+  const s=spentFor(c.name),r=c.budget-s,p=c.budget?Math.min(100,Math.max(0,s/c.budget*100)):0;
+  return `<div class="card ${r<0?'over':''}"><div class="cat"><div><div class="catname">${esc(c.name)}</div><div class="remain">${r<0?'Oor begroting met '+money(-r):money(r)+' oor'}</div></div><div class="amount">${money(s)} <span class="muted">/ ${money(c.budget)}</span></div></div><div class="mini"><span style="width:${p}%"></span></div></div>`;
+ }).join("");
+ const sel=document.getElementById("category");
+ sel.innerHTML=state.categories.map(c=>`<option value="${esc(c.name)}">${esc(c.name)}</option>`).join("");
+ document.getElementById("transactions").innerHTML=state.transactions.length?state.transactions.slice().reverse().map((t,i)=>`<div class="txrow"><div><strong>${esc(t.description)}</strong><small>${esc(t.category)} · ${esc(t.date||'')}</small></div><div class="txamt">${money(t.amount)}<br><button class="danger" style="padding:5px 8px;font-size:11px;margin-top:5px" onclick="deleteTx('${t.id}')">Verwyder</button></div></div>`).join(""):'<div class="empty">Nog geen uitgawes nie. Voeg jou eerste aankoop by.</div>';
+ document.getElementById("txCount").textContent=state.transactions.length+" inskrywings";
+ document.getElementById("income").value=state.income;
+ document.getElementById("budgetEditors").innerHTML=state.categories.map((c,i)=>`<label>${esc(c.name)} (R)</label><input type="number" min="0" step="1" data-budget="${i}" value="${c.budget}">`).join("");
+}
+function esc(s){return String(s).replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]))}
+function showView(id){document.querySelectorAll(".view").forEach(v=>v.classList.toggle("active",v.id===id));document.querySelectorAll("nav button").forEach(b=>b.classList.toggle("active",b.dataset.view===id));if(id==="add")document.getElementById("date").value=new Date().toISOString().slice(0,10);window.scrollTo(0,0)}
+document.getElementById("expenseForm").addEventListener("submit",e=>{e.preventDefault();const amount=Number(document.getElementById("amount").value);if(!(amount>0))return;state.transactions.push({id:String(Date.now())+Math.random().toString(16).slice(2),date:document.getElementById("date").value,category:document.getElementById("category").value,description:document.getElementById("description").value.trim(),amount});save();e.target.reset();render();showView("home")});
+function deleteTx(id){if(confirm("Verwyder hierdie uitgawe?")){state.transactions=state.transactions.filter(t=>t.id!==id);save();render()}}
+function saveSettings(){const inc=Number(document.getElementById("income").value);if(inc<0||!Number.isFinite(inc)){alert("Voer 'n geldige inkomste in.");return}state.income=inc;document.querySelectorAll("[data-budget]").forEach(el=>{const v=Number(el.value);if(v>=0)state.categories[Number(el.dataset.budget)].budget=v});save();render();alert("Begroting gestoor.")}
+function exportData(){let rows=[["Datum","Kategorie","Beskrywing","Bedrag"],...state.transactions.map(t=>[t.date,t.category,t.description,t.amount])];let csv=rows.map(r=>r.map(v=>'"'+String(v??"").replace(/"/g,'""')+'"').join(",")).join("\n");let a=document.createElement("a");a.href=URL.createObjectURL(new Blob(["\ufeff"+csv],{type:"text/csv;charset=utf-8"}));a.download="my-budget-rugsteun.csv";a.click();URL.revokeObjectURL(a.href)}
+function newMonth(){if(!confirm("Is jy seker? Dit vee al jou huidige maand se uitgawes uit. Laai eers 'n rugsteun af as jy dit wil hou."))return;state.transactions=[];save();render();showView("home")}
+render();
+if("serviceWorker" in navigator && location.protocol.startsWith("http"))navigator.serviceWorker.register("./sw.js").catch(()=>{});
+</script>
+</body>
+</html>

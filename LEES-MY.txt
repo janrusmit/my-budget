@@ -1,0 +1,20 @@
+MY BUDGET – iPhone web-app
+
+Die app is 'n selfstandige web-app. Jou uitgawes word plaaslik in die blaaier se stoorplek op die toestel gehou.
+
+BELANGRIK:
+Om dit as 'n regte tuisskerm-app op iPhone te installeer, moet die lêers eers op 'n HTTPS-webadres gepubliseer word. Die zip-lêer bevat index.html, manifest.webmanifest en sw.js wat daarvoor nodig is.
+
+Nadat dit op 'n HTTPS-adres gepubliseer is:
+1. Maak die webadres in Safari op jou iPhone oop.
+2. Druk Share (die vierkant met pyl op).
+3. Kies Add to Home Screen.
+4. Skakel Open as Web App aan indien dit vertoon word, en druk Add.
+
+Gebruik:
+- Oorsig: kyk hoeveel oor is per kategorie.
+- Voeg by: teken 'n aankoop aan.
+- Uitgawes: hersien of verwyder inskrywings.
+- Stellings: pas inkomste en begrotings aan; laai 'n CSV-rugsteun af; begin 'n nuwe maand.
+
+Geen vervoer is begroot nie. Die huidige begroting is R5 000.
