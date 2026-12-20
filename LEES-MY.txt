@@ -1,20 +1,18 @@
-MY BUDGET – iPhone web-app
+MY BUDGET – OPGEGRADEERDE WEERGAWE
 
-Die app is 'n selfstandige web-app. Jou uitgawes word plaaslik in die blaaier se stoorplek op die toestel gehou.
+Lêers:
+- index.html
+- manifest.webmanifest
+- sw.js
 
-BELANGRIK:
-Om dit as 'n regte tuisskerm-app op iPhone te installeer, moet die lêers eers op 'n HTTPS-webadres gepubliseer word. Die zip-lêer bevat index.html, manifest.webmanifest en sw.js wat daarvoor nodig is.
+Nuwe funksies:
+1. Inkopielys: voeg items en hoeveelhede by, merk gekoop, herstel of verwyder.
+2. Weeklikse state: kies enige datum om die Maandag-Sondag-week se aangetekende inkomste en uitgawes te sien. Teken inkomste aan om dit in die weekstaat te laat verskyn.
+3. Klasbegrotings: sien maandelikse besteding, bedrag oor, begrotingstempo en 'n skatting van hoeveel per dag oor is.
+4. Kalender: voeg aktiwiteite by onder Akademie, Oefen, Huishouding, De Wilgers of Kod voorbereiding. Aktiwiteite kan eenmalig of weekliks herhaal.
 
-Nadat dit op 'n HTTPS-adres gepubliseer is:
-1. Maak die webadres in Safari op jou iPhone oop.
-2. Druk Share (die vierkant met pyl op).
-3. Kies Add to Home Screen.
-4. Skakel Open as Web App aan indien dit vertoon word, en druk Add.
-
-Gebruik:
-- Oorsig: kyk hoeveel oor is per kategorie.
-- Voeg by: teken 'n aankoop aan.
-- Uitgawes: hersien of verwyder inskrywings.
-- Stellings: pas inkomste en begrotings aan; laai 'n CSV-rugsteun af; begin 'n nuwe maand.
-
-Geen vervoer is begroot nie. Die huidige begroting is R5 000.
+Belangrik:
+- Bestaande kategorieë, begroting en uitgawes word behou deur dieselfde plaaslike stoorsleutel te gebruik.
+- Die app stoor data plaaslik in die blaaier op die toestel. Maak gereeld 'n CSV-rugsteun.
+- Weeklikse inkomste is 'n aparte rekord. Die bestaande maandelikse inkomste (R5 000) bly die bedrag waarteen die begroting en beskikbare saldo bereken word. Moenie dieselfde bedrag twee keer as inkomste tel wanneer jy jou eie state interpreteer nie.
+- Laai al drie lêers na die bestaande GitHub Pages repository op en laat index.html, manifest.webmanifest en sw.js in die repository se hooflêergids (root).
