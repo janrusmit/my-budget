@@ -87,7 +87,7 @@ footer{font-size:11px;color:var(--muted);text-align:center;padding:16px}
    <div id="rcProgress" style="display:none;margin-top:14px"><div class="muted" id="rcStatus" style="margin-bottom:6px"></div><div class="mini"><span id="rcBar" style="width:0%"></span></div></div>
    <div class="muted" id="rcMemInfo" style="margin-top:12px"></div>
   </div>
-  <div class="notice">Die eerste keer moet die gratis OCR-program (ongeveer 10–15 MB) afgelaai word, dus kan dit ’n rukkie duur en jy het internet nodig. Daarna is dit gewoonlik baie vinniger. Hou die strokie plat, goed belig en skerp in die foto.</div>
+  <div class="notice">Die gratis OCR-program werk op jou toestel. Neem die strokie reg van bo af, hou dit plat en sorg vir helder lig sonder skaduwees. Die scanner toets verskillende leesmetodes en wys net waarskynlike produklyne; gaan steeds die produkte en bedrae na voordat jy bevestig.</div>
   <div id="rcReview" style="display:none">
    <div class="section-head"><h2>Gaan die lys na</h2><span class="muted" id="rcCount"></span></div>
    <div class="card">
@@ -111,8 +111,8 @@ footer{font-size:11px;color:var(--muted);text-align:center;padding:16px}
   <div class="card"><h3 style="font-size:14px;margin:0 0 8px">Reeds gekoop</h3><div id="shoppingDone"></div><button class="secondary full" onclick="clearBought()" style="margin-top:10px">Verwyder gekoopte items</button></div>
  </section>
  <section id="reports" class="view">
-  <div class="section-head"><h2>Weeklikse staat</h2><span class="muted">Inkomste en uitgawes</span></div>
-  <div class="card"><div class="week-head"><strong>Week waarin datum val</strong><input type="date" id="reportDate"></div><div class="summary-grid"><div class="metric"><div class="label">INKOMSTE AANGeteken</div><div class="value good" id="weekIncome">R0</div></div><div class="metric"><div class="label">UITGAWES</div><div class="value" id="weekSpent">R0</div></div><div class="metric"><div class="label">WEEK SE VERSKIL</div><div class="value" id="weekNet">R0</div></div><div class="metric"><div class="label">MAAND SE GELD OOR</div><div class="value" id="monthRemaining">R0</div></div></div><div id="weekRange" class="muted" style="margin-top:12px"></div><div id="weekBreakdown" style="margin-top:12px"></div></div>
+  <div class="section-head"><h2>Weeklikse staat</h2><span class="muted">Uitgawes en begroting</span></div>
+  <div class="card"><div class="week-head"><strong>Week waarin datum val</strong><input type="date" id="reportDate"></div><div class="summary-grid"><div class="metric"><div class="label">WEEK SE UITGAWES</div><div class="value" id="weekSpent">R0</div></div><div class="metric"><div class="label">MAAND SE GELD OOR</div><div class="value" id="monthRemaining">R0</div></div></div><div id="weekRange" class="muted" style="margin-top:12px"></div><div id="weekBreakdown" style="margin-top:12px"></div></div>
   <div class="card"><h3 style="font-size:14px;margin:0 0 8px">Is ek op koers vir die maand?</h3><div id="paceReport"></div></div>
  </section>
  <section id="savings" class="view">
@@ -135,8 +135,7 @@ footer{font-size:11px;color:var(--muted);text-align:center;padding:16px}
  <section id="settings" class="view">
   <div class="section-head"><h2>Begroting & maand</h2></div>
   <div class="card">
-   <label for="income">Maandelikse inkomste (R)</label><input id="income" type="number" min="0" step="1">
-   <p class="muted">Jy kan jou inkomste of kategorie-limiete verander. Die app bereken alles onmiddellik.</p>
+   <p class="muted">Jou vaste maandelikse begroting is R5 000. Addisionele inkomste word net onder “My spaargeld” aangeteken.</p>
    <div id="budgetEditors"></div>
    <button class="primary full" onclick="saveSettings()" style="margin-top:15px">Stoor begroting</button>
   </div>
@@ -175,7 +174,7 @@ const DEFAULTS = [
 ];
 const KEY="myBudgetApp_v1";
 let state=load();
-function load(){try{const x=JSON.parse(localStorage.getItem(KEY));if(x&&Array.isArray(x.categories)&&Array.isArray(x.transactions)){x.shopping=Array.isArray(x.shopping)?x.shopping:[];x.activities=Array.isArray(x.activities)?x.activities:[];x.savings=Array.isArray(x.savings)?x.savings:[];x.savingsGoals=Array.isArray(x.savingsGoals)?x.savingsGoals:[];return x}}catch(e){}return {income:5000,categories:DEFAULTS.map(x=>({name:x[0],budget:x[1],group:x[2]})),transactions:[],shopping:[],activities:[],savings:[],savingsGoals:[]}}
+function load(){try{const x=JSON.parse(localStorage.getItem(KEY));if(x&&Array.isArray(x.categories)&&Array.isArray(x.transactions)){x.shopping=Array.isArray(x.shopping)?x.shopping:[];x.activities=Array.isArray(x.activities)?x.activities:[];x.savings=Array.isArray(x.savings)?x.savings:[];x.savingsGoals=Array.isArray(x.savingsGoals)?x.savingsGoals:[];x.income=5000;const oldIncome=x.transactions.filter(t=>t.type==="income");if(oldIncome.length){oldIncome.forEach(t=>x.savings.push({id:t.id,date:t.date||todayISO(),description:t.description||"Addisionele inkomste",amount:Number(t.amount)||0}));x.transactions=x.transactions.filter(t=>t.type!=="income");try{localStorage.setItem(KEY,JSON.stringify(x))}catch(e){}}return x}}catch(e){}return {income:5000,categories:DEFAULTS.map(x=>({name:x[0],budget:x[1],group:x[2]})),transactions:[],shopping:[],activities:[],savings:[],savingsGoals:[]}}
 let calendarMonth=new Date(new Date().getFullYear(),new Date().getMonth(),1);
 function save(){localStorage.setItem(KEY,JSON.stringify(state))}
 function money(n){return "R"+Number(n||0).toLocaleString("en-ZA",{minimumFractionDigits:2,maximumFractionDigits:2})}
@@ -183,23 +182,22 @@ function isExpense(t){return (t.type||"expense")==="expense"}
 function spentFor(name){return state.transactions.filter(t=>isExpense(t)&&t.category===name).reduce((s,t)=>s+Number(t.amount),0)}
 function totalSpent(){return state.transactions.filter(isExpense).reduce((s,t)=>s+Number(t.amount),0)}
 function render(){
- const spent=totalSpent(),left=state.income-spent;
+ const spent=totalSpent(),left=5000-spent;
  document.getElementById("monthLabel").textContent=new Date().toLocaleDateString("af-ZA",{month:"long",year:"numeric"});
  document.getElementById("available").textContent=money(left);
- document.getElementById("incomeLabel").textContent=money(state.income)+" inkomste";
+ document.getElementById("incomeLabel").textContent="Vaste begroting R5 000";
  document.getElementById("spentLabel").textContent=money(spent)+" bestee";
  document.getElementById("spentMetric").textContent=money(spent);
  document.getElementById("leftMetric").textContent=money(left);
- document.getElementById("spentBar").style.width=Math.min(100,Math.max(0,spent/Math.max(1,state.income)*100))+"%";
+ document.getElementById("spentBar").style.width=Math.min(100,Math.max(0,spent/5000*100))+"%";
  document.getElementById("categoryList").innerHTML=state.categories.map(c=>{
   const s=spentFor(c.name),r=c.budget-s,p=c.budget?Math.min(100,Math.max(0,s/c.budget*100)):0;
   return `<div class="card ${r<0?'over':''}"><div class="cat"><div><div class="catname">${esc(c.name)}</div><div class="remain">${r<0?'Oor begroting met '+money(-r):money(r)+' oor'}</div></div><div class="amount">${money(s)} <span class="muted">/ ${money(c.budget)}</span></div></div><div class="mini"><span style="width:${p}%"></span></div></div>`;
  }).join("");
  const sel=document.getElementById("category");
  sel.innerHTML=state.categories.map(c=>`<option value="${esc(c.name)}">${esc(c.name)}</option>`).join("");
- document.getElementById("transactions").innerHTML=state.transactions.length?state.transactions.slice().reverse().map((t,i)=>`<div class="txrow"><div><strong>${esc(t.description)}</strong><small>${t.type==='income'?'Inkomste':esc(t.category)} · ${esc(t.date||'')}</small></div><div class="txamt">${t.type==='income'?'+ ':'− '}${money(t.amount)}<br><button class="danger" style="padding:5px 8px;font-size:11px;margin-top:5px" onclick="deleteTx('${t.id}')">Verwyder</button></div></div>` ).join(""):'<div class="empty">Nog geen uitgawes nie. Voeg jou eerste aankoop by.</div>';
+ document.getElementById("transactions").innerHTML=state.transactions.length?state.transactions.slice().reverse().map((t,i)=>`<div class="txrow"><div><strong>${esc(t.description)}</strong><small>${esc(t.category)} · ${esc(t.date||'')}</small></div><div class="txamt">− ${money(t.amount)}<br><button class="danger" style="padding:5px 8px;font-size:11px;margin-top:5px" onclick="deleteTx('${t.id}')">Verwyder</button></div></div>` ).join(""):'<div class="empty">Nog geen uitgawes nie. Voeg jou eerste aankoop by.</div>';
  document.getElementById("txCount").textContent=state.transactions.length+" inskrywings";
- document.getElementById("income").value=state.income;
  document.getElementById("budgetEditors").innerHTML=state.categories.map((c,i)=>`<label>${esc(c.name)} (R)</label><input type="number" min="0" step="1" data-budget="${i}" value="${c.budget}">`).join("");
 }
 function esc(s){return String(s).replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]))}
@@ -207,11 +205,11 @@ function showView(id){document.querySelectorAll(".view").forEach(v=>v.classList.
 function todayISO(){const d=new Date();return new Date(d.getTime()-d.getTimezoneOffset()*60000).toISOString().slice(0,10)}
 document.getElementById("expenseForm").addEventListener("submit",e=>{e.preventDefault();const amount=Number(document.getElementById("amount").value);if(!(amount>0))return;state.transactions.push({id:String(Date.now())+Math.random().toString(16).slice(2),date:document.getElementById("date").value,category:document.getElementById("category").value,description:document.getElementById("description").value.trim(),amount});save();e.target.reset();render();showView("home")});
 function deleteTx(id){if(confirm("Verwyder hierdie uitgawe?")){state.transactions=state.transactions.filter(t=>t.id!==id);save();render()}}
-function saveSettings(){const inc=Number(document.getElementById("income").value);if(inc<0||!Number.isFinite(inc)){alert("Voer 'n geldige inkomste in.");return}state.income=inc;document.querySelectorAll("[data-budget]").forEach(el=>{const v=Number(el.value);if(v>=0)state.categories[Number(el.dataset.budget)].budget=v});save();render();alert("Begroting gestoor.")}
+function saveSettings(){state.income=5000;document.querySelectorAll("[data-budget]").forEach(el=>{const v=Number(el.value);if(v>=0)state.categories[Number(el.dataset.budget)].budget=v});save();render();alert("Kategorie-begrotings gestoor.")}
 function exportData(){let rows=[["Datum","Tipe","Kategorie","Beskrywing","Bedrag"],...state.transactions.map(t=>[t.date,t.type||"expense",t.category||"",t.description,t.amount])];let csv=rows.map(r=>r.map(v=>'"'+String(v??"").replace(/"/g,'""')+'"').join(",")).join("\n");let a=document.createElement("a");a.href=URL.createObjectURL(new Blob(["\ufeff"+csv],{type:"text/csv;charset=utf-8"}));a.download="my-budget-rugsteun.csv";a.click();URL.revokeObjectURL(a.href)}
 function newMonth(){if(!confirm("Is jy seker? Dit vee al jou huidige maand se uitgawes uit. Laai eers 'n rugsteun af as jy dit wil hou."))return;state.transactions=[];save();render();showView("home")}
 function dateOnly(s){return new Date(s+"T12:00:00")}function weekStart(d){const x=new Date(d);x.setHours(0,0,0,0);x.setDate(x.getDate()-((x.getDay()+6)%7));return x}function fmtDate(d){return d.toLocaleDateString("af-ZA",{day:"numeric",month:"short"})}
-function renderReport(){const inp=document.getElementById("reportDate");if(!inp.value)inp.value=todayISO();const chosen=dateOnly(inp.value),start=weekStart(chosen),end=new Date(start);end.setDate(end.getDate()+6);const iso=d=>{const x=new Date(d.getTime()-d.getTimezoneOffset()*60000);return x.toISOString().slice(0,10)};const rows=state.transactions.filter(t=>t.date>=iso(start)&&t.date<=iso(end));const inc=rows.filter(t=>t.type==="income").reduce((a,t)=>a+Number(t.amount),0),out=rows.filter(isExpense).reduce((a,t)=>a+Number(t.amount),0),month=chosen.getMonth(),year=chosen.getFullYear(),monthRows=state.transactions.filter(t=>t.date&&dateOnly(t.date).getMonth()===month&&dateOnly(t.date).getFullYear()===year),monthOut=monthRows.filter(isExpense).reduce((a,t)=>a+Number(t.amount),0);document.getElementById("weekIncome").textContent=money(inc);document.getElementById("weekSpent").textContent=money(out);document.getElementById("weekNet").textContent=money(inc-out);document.getElementById("weekNet").className="value "+(inc-out>=0?"good":"bad");document.getElementById("monthRemaining").textContent=money(state.income-monthOut);document.getElementById("weekRange").textContent="Maandag "+fmtDate(start)+" tot Sondag "+fmtDate(end);let groups={};rows.filter(isExpense).forEach(t=>{const c=state.categories.find(c=>c.name===t.category),g=c?.group||"Ander";groups[g]=(groups[g]||0)+Number(t.amount)});document.getElementById("weekBreakdown").innerHTML=Object.keys(groups).length?"<strong style='font-size:13px'>Uitgawes per klas</strong>"+Object.entries(groups).map(([g,v])=>`<div class="txrow"><strong>${esc(g)}</strong><span class="txamt">${money(v)}</span></div>`).join(""):'<div class="empty">Geen uitgawes vir hierdie week nie.</div>';const days=Math.max(1,Math.min(new Date(year,month+1,0).getDate(),chosen.getDate())),remainingDays=new Date(year,month+1,0).getDate()-days,avg=monthOut/days,projected=monthOut+avg*remainingDays,bal=state.income-projected;const classBudgets={};state.categories.forEach(c=>{const g=c.group||"Ander";classBudgets[g]=(classBudgets[g]||0)+Number(c.budget)});const classSpent={};monthRows.filter(isExpense).forEach(t=>{const c=state.categories.find(c=>c.name===t.category),g=c?.group||"Ander";classSpent[g]=(classSpent[g]||0)+Number(t.amount)});const classHtml=Object.keys(classBudgets).map(g=>{const b=classBudgets[g],v=classSpent[g]||0,r=b-v,expected=b*days/new Date(year,month+1,0).getDate(),perDay=remainingDays>0?Math.max(0,r)/remainingDays:Math.max(0,r);const onTrack=v<=expected;return `<div class="txrow"><div style="flex:1"><strong>${esc(g)}</strong><small>${money(v)} van ${money(b)} bestee · ${onTrack?"Op koers":"Voor op begroting"}</small><div class="mini"><span style="width:${b?Math.min(100,v/b*100):0}%"></span></div><small class="${r>=0?"good":"bad"}">${r>=0?money(r)+" oor":"Oorskry met "+money(-r)} · ${remainingDays>0?money(perDay)+" per dag oor":"Maand eindig"}</small></div></div>`}).join("");document.getElementById("paceReport").innerHTML=`<p>Jy het ${money(monthOut)} van jou ${money(state.income)} maandinkomste bestee.</p><p>Gemiddeld per dag: <strong>${money(avg)}</strong></p><p>As jy teen dieselfde tempo aangaan, sal jy ongeveer <strong>${money(bal)}</strong> aan die einde van die maand oor hê.</p><p class="${bal>=0?"good":"bad"}"><strong>${bal>=0?"Jy is tans binne jou maandbegroting.":"Pasop: teen hierdie tempo gaan jy jou begroting oorskry."}</strong></p><h4 style="margin:18px 0 4px">Maandelikse klasbegrotings</h4>${classHtml}<p class="muted">“Op koers” vergelyk jou besteding met die deel van die klasbegroting wat jy teen hierdie datum behoort te gebruik. Hierdie skatting gebruik uitgawes wat in die gekose maand aangeteken is.</p>`}
+function renderReport(){const inp=document.getElementById("reportDate");if(!inp.value)inp.value=todayISO();const chosen=dateOnly(inp.value),start=weekStart(chosen),end=new Date(start);end.setDate(end.getDate()+6);const iso=d=>{const x=new Date(d.getTime()-d.getTimezoneOffset()*60000);return x.toISOString().slice(0,10)};const rows=state.transactions.filter(t=>t.date>=iso(start)&&t.date<=iso(end));const out=rows.filter(isExpense).reduce((a,t)=>a+Number(t.amount),0),month=chosen.getMonth(),year=chosen.getFullYear(),monthRows=state.transactions.filter(t=>t.date&&dateOnly(t.date).getMonth()===month&&dateOnly(t.date).getFullYear()===year),monthOut=monthRows.filter(isExpense).reduce((a,t)=>a+Number(t.amount),0);document.getElementById("weekSpent").textContent=money(out);document.getElementById("monthRemaining").textContent=money(5000-monthOut);document.getElementById("weekRange").textContent="Maandag "+fmtDate(start)+" tot Sondag "+fmtDate(end);let groups={};rows.filter(isExpense).forEach(t=>{const c=state.categories.find(c=>c.name===t.category),g=c?.group||"Ander";groups[g]=(groups[g]||0)+Number(t.amount)});document.getElementById("weekBreakdown").innerHTML=Object.keys(groups).length?"<strong style='font-size:13px'>Uitgawes per klas</strong>"+Object.entries(groups).map(([g,v])=>`<div class="txrow"><strong>${esc(g)}</strong><span class="txamt">${money(v)}</span></div>`).join(""):'<div class="empty">Geen uitgawes vir hierdie week nie.</div>';const days=Math.max(1,Math.min(new Date(year,month+1,0).getDate(),chosen.getDate())),remainingDays=new Date(year,month+1,0).getDate()-days,avg=monthOut/days,projected=monthOut+avg*remainingDays,bal=5000-projected;const classBudgets={};state.categories.forEach(c=>{const g=c.group||"Ander";classBudgets[g]=(classBudgets[g]||0)+Number(c.budget)});const classSpent={};monthRows.filter(isExpense).forEach(t=>{const c=state.categories.find(c=>c.name===t.category),g=c?.group||"Ander";classSpent[g]=(classSpent[g]||0)+Number(t.amount)});const classHtml=Object.keys(classBudgets).map(g=>{const b=classBudgets[g],v=classSpent[g]||0,r=b-v,expected=b*days/new Date(year,month+1,0).getDate(),perDay=remainingDays>0?Math.max(0,r)/remainingDays:Math.max(0,r);const onTrack=v<=expected;return `<div class="txrow"><div style="flex:1"><strong>${esc(g)}</strong><small>${money(v)} van ${money(b)} bestee · ${onTrack?"Op koers":"Voor op begroting"}</small><div class="mini"><span style="width:${b?Math.min(100,v/b*100):0}%"></span></div><small class="${r>=0?"good":"bad"}">${r>=0?money(r)+" oor":"Oorskry met "+money(-r)} · ${remainingDays>0?money(perDay)+" per dag oor":"Maand eindig"}</small></div></div>`}).join("");document.getElementById("paceReport").innerHTML=`<p>Jy het ${money(monthOut)} van jou ${money(5000)} maandinkomste bestee.</p><p>Gemiddeld per dag: <strong>${money(avg)}</strong></p><p>As jy teen dieselfde tempo aangaan, sal jy ongeveer <strong>${money(bal)}</strong> aan die einde van die maand oor hê.</p><p class="${bal>=0?"good":"bad"}"><strong>${bal>=0?"Jy is tans binne jou maandbegroting.":"Pasop: teen hierdie tempo gaan jy jou begroting oorskry."}</strong></p><h4 style="margin:18px 0 4px">Maandelikse klasbegrotings</h4>${classHtml}<p class="muted">“Op koers” vergelyk jou besteding met die deel van die klasbegroting wat jy teen hierdie datum behoort te gebruik. Hierdie skatting gebruik uitgawes wat in die gekose maand aangeteken is.</p>`}
 document.getElementById("reportDate").addEventListener("change",renderReport);
 document.getElementById("shoppingForm").addEventListener("submit",e=>{e.preventDefault();state.shopping.push({id:String(Date.now()),item:shopItem.value.trim(),qty:shopQty.value.trim(),note:shopNote.value.trim(),done:false});save();e.target.reset();renderShopping()});
 function renderShopping(){const open=state.shopping.filter(x=>!x.done),done=state.shopping.filter(x=>x.done);shoppingCount.textContent=open.length+" nog nodig";const row=x=>`<div class="txrow"><div><strong>${esc(x.item)}</strong><small>${esc([x.qty,x.note].filter(Boolean).join(" · "))}</small></div><div><button class="secondary" style="padding:7px 9px;font-size:11px" onclick="toggleShop('${x.id}')">${x.done?"Herstel":"Gekoop ✓"}</button><button class="danger" style="padding:7px 9px;font-size:11px;margin-top:4px" onclick="deleteShop('${x.id}')">×</button></div></div>`;shoppingOpen.innerHTML=open.length?open.map(row).join(""):'<div class="empty">Jou inkopielys is leeg.</div>';shoppingDone.innerHTML=done.length?done.map(row).join(""):'<div class="empty">Nog niks afgemerk nie.</div>'}
@@ -302,6 +300,16 @@ document.getElementById("goalForm").addEventListener("submit",e=>{e.preventDefau
   return s.charAt(0).toUpperCase()+s.slice(1);
  }
  function isDiscount(l){return /\d[.,]\d{2}\s*[-–]\s*$/.test(l)||/(^|\s)[-–]\s*R?\s*\d+[.,]\d{2}/.test(l)}
+ function plausibleProduct(d){
+  const raw=String(d||"").trim();
+  if(raw.length<3||!/[A-Za-z\u00C0-\u024F]{2}/.test(raw))return false;
+  const letters=(raw.match(/[A-Za-z\u00C0-\u024F]/g)||[]).length;
+  const digits=(raw.match(/\d/g)||[]).length;
+  if(letters<3||letters/(letters+digits)<0.45)return false;
+  if(/^\d+[A-Za-z]{0,2}$/.test(raw)||/\b(?:barcode|ean|sku|plu)\b/i.test(raw))return false;
+  if(raw.replace(/[^A-Za-z]/g,"").length<3)return false;
+  return true;
+ }
  function parse(text){
   const items=[],ignored=[];let pending=null,total=null;
   String(text).split(/\r?\n/).forEach(raw=>{
@@ -310,20 +318,19 @@ document.getElementById("goalForm").addEventListener("submit",e=>{e.preventDefau
    const m=line.match(PRICE_END),val=m?num(m[1]):null;
    const neg=isDiscount(line)||(m&&m[1].trim().charAt(0)==="-");
    if(SKIP.test(line)||neg){
-    if(m){
-     if(!neg&&val>0&&/\b(total|totaal|te betaal)\b/i.test(line)&&!/sub|vat|btw|tax|saving|saved|discount|change|kleingeld|items?/i.test(line))total=val;
-     ignored.push({text:line,desc:cleanDesc(line.slice(0,m.index)),amount:(!neg&&val>0)?val:null});
-    }
+    if(m){if(!neg&&val>0&&/\b(total|totaal|te betaal)\b/i.test(line)&&!/sub|vat|btw|tax|saving|saved|discount|change|kleingeld|items?/i.test(line))total=val;ignored.push({text:line,desc:cleanDesc(line.slice(0,m.index)),amount:(!neg&&val>0)?val:null})}
     pending=null;return;
    }
-   if(!m){const d=cleanDesc(line);pending=(hasWord(d)&&d.length>=3)?d:null;return}
-   let d=cleanDesc(line.slice(0,m.index));
-   if(!hasWord(d)){
-    if(pending)d=pending;
-    else{ignored.push({text:line,desc:"",amount:val>0?val:null});pending=null;return}
+   if(!m){
+    const d=cleanDesc(line);
+    pending=plausibleProduct(d)&&d.length>=3?d:null;
+    return;
    }
+   let d=cleanDesc(line.slice(0,m.index));
+   if(!plausibleProduct(d)){if(pending)d=pending;else{ignored.push({text:line,desc:"",amount:val>0?val:null});pending=null;return}}
    pending=null;
    if(!(val>0)||val>100000)return;
+   if(items.some(x=>norm(x.desc)===norm(d)&&Math.abs(x.amount-val)<0.005))return;
    items.push({desc:d.slice(0,70),amount:val});
   });
   return {items,ignored,total};
@@ -335,7 +342,7 @@ document.getElementById("goalForm").addEventListener("submit",e=>{e.preventDefau
    if(!line||SKIP.test(line)||isDiscount(line))return;
    const ms=[...line.matchAll(/\d+\s?[.,]\s?\d{2}(?!\d)/g)];if(!ms.length)return;
    const m=ms[ms.length-1],val=num(m[0]);if(!(val>0)||val>100000)return;
-   const d=cleanDesc(line.slice(0,m.index));if(!hasWord(d))return;
+   const d=cleanDesc(line.slice(0,m.index));if(!plausibleProduct(d))return;
    items.push({desc:d.slice(0,70),amount:val});
   });
   return items;
@@ -376,7 +383,7 @@ document.getElementById("goalForm").addEventListener("submit",e=>{e.preventDefau
   let w;
   try{w=await Tesseract.createWorker("eng",1,{logger,langPath:ALT_LANG})}
   catch(e){w=await Tesseract.createWorker("eng",1,{logger})}
-  try{await w.setParameters({tessedit_pageseg_mode:"6",preserve_interword_spaces:"1"})}catch(e){}
+  try{await w.setParameters({tessedit_pageseg_mode:"6",preserve_interword_spaces:"1",user_defined_dpi:"300",tessedit_char_whitelist:"ABCDEFGHIJKLMNOPQRSTUVWXYZabcdefghijklmnopqrstuvwxyz0123456789.,:/-+*() Rr"})}catch(e){}
   worker=w;return w;
  }
  function loadImage(file){
@@ -440,21 +447,23 @@ document.getElementById("goalForm").addEventListener("submit",e=>{e.preventDefau
     return;
    }
    let best=null;
-   for(let i=0;i<2;i++){
-    setStatus(i?"Probeer weer met ’n ander metode…":"Berei foto voor…",0);
-    await new Promise(r=>setTimeout(r,40));
-    const canvas=prep(li.img,i===0);  /* 1: uitgesny en vergroot, 2: hele foto */
+   const modes=[6,4,11];
+   for(let i=0;i<modes.length;i++){
+    setStatus(i===0?"Verbeter foto en lees strokie…":"Toets alternatiewe teksherkenning…",0);
+    await new Promise(r=>setTimeout(r,30));
+    const canvas=prep(li.img,i===0);
     const blob=await new Promise(r=>canvas.toBlob(r,"image/png"));
     if(!blob)throw new Error("Foto is te groot om te verwerk");
-    setStatus("Lees strokie…",0);
-    const r=await w.recognize(blob);
-    const text=(r&&r.data&&r.data.text)||"";
-    const n=parse(text).items.length;
-    if(!best||n>best.n)best={n,text};
-    if(n>=2)break;
+    try{await w.setParameters({tessedit_pageseg_mode:String(modes[i]),preserve_interword_spaces:"1"})}catch(e){}
+    const result=await w.recognize(blob);
+    const text=(result&&result.data&&result.data.text)||"";
+    const parsed=parse(text);
+    const score=parsed.items.length*3+parsed.items.reduce((sum,it)=>sum+Math.min(1,it.desc.length/24),0);
+    if(!best||score>best.score)best={score,text};
    }
+   try{await w.setParameters({tessedit_pageseg_mode:"6"})}catch(e){}
    busyUI(false);
-   startReview(best.text,url,null);
+   startReview(best?best.text:"",url,null);
   }catch(e){
    busyUI(false);
    if(url)startReview("",url,"Iets het skeefgeloop met die foto (“"+(e&&e.message?e.message:"onbekende fout")+"”). Probeer ’n ander foto, of voeg produkte self by.");
